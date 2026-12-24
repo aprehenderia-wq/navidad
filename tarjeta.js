@@ -156,7 +156,7 @@ async function enciende(bruto) {
   $('capas').replaceChildren(); if (escena) capa(escena, 'dia', '');
   capa(escena, 'noche', 'noche');
   const r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
-  F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], polvoras: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
+  F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
     estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })),
     luciernagas: Array.from({ length: 26 }, () => ({ x: .5 + r() * .5, y: .46 + r() * .3, f: r() * 6.3, v: .5 + r() })) };
   mide(); carta.classList.remove('lista'); carta.classList.add('encendida');

@@ -55,13 +55,6 @@ function animaCielo(g, t, fin) {
   }
   // Estrellas fugaces de vez en cuando.
   const c = (t - fin - 9) / 11; if (c > 0) { const n = Math.floor(c), q = (c - n) * 11 / 1.1; if (q < 1) for (let i = 0; i < 18; i++) { const e = q - i * .018; if (e > 0) punto(g, oro, W * (.95 - mota(n, 3) * .35 - e * .5), cieloAlto * (.05 + mota(n, 4) * .3 + e * .35), W * .016 * (1 - i / 18), Math.sin(q * Math.PI) * (1 - i / 18)); } }
-  // Pólvora al terminar el saludo.
-  for (const empieza of [fin + 3.2, ...F.polvoras]) for (let i = 0; i < 9; i++) { const u = t - empieza - i * .75 - mota(i, F.sem % 97) * .3; if (u < -.7 || u > 2.2) continue;
-    const x = W * (.12 + .76 * mota(i, F.sem % 89)), y = cieloAlto * (.12 + .8 * mota(i, F.sem % 83)), s = brillo(['#ffd27a', '#ff7a6b', '#8fd0ff', '#a8f0a0'][(i + F.sem) % 4]);
-    if (u < 0) { const q = 1 + u / .7; for (let j = 0; j < 6; j++) punto(g, oro, x, y + (1 - q + j * .03) * H * .22, W * .012, .6 * (1 - j / 6)); continue; }
-    const r = W * .21 * (1 - Math.exp(-u * 2.6)) * (.8 + .4 * mota(i, 8)), m = 34;
-    for (let j = 0; j < m; j++) { const a = j / m * 6.283, z = .55 + .45 * mota(j, i); for (let e = 0; e < 3; e++) punto(g, s, x + Math.cos(a) * r * z * (1 - e * .07), y + Math.sin(a) * r * z * (1 - e * .07) + u * u * H * .012, W * (.021 - e * .005), (1 - u / 2.2) * (1.05 - e * .28) * (u > 1.1 ? .6 + .4 * Math.sin(t * 30 + j) : 1)); }
-  }
   // Chispas donde la persona toca.
   F.toques = F.toques.filter(q => t - q.t < 1.6);
   for (const q of F.toques) { const u = t - q.t; for (let j = 0; j < 24; j++) { const a = mota(j, q.s) * 6.283, r = W * .2 * mota(j, q.s + 1) * (1 - Math.exp(-u * 3)); punto(g, oro, q.x + Math.cos(a) * r, q.y + Math.sin(a) * r + u * u * H * .05, W * .017, (1 - u / 1.6) * .9); } }

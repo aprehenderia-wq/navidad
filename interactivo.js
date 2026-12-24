@@ -43,10 +43,9 @@ function tocaSorpresa(x, y) {
   L.forEach(([sx, sy, r], i) => { const d = Math.hypot(x - sx * W, yy - sy * P) / Math.max(r * W, 26); if (d < 1 && d < cerca) { cerca = d; mejor = i; } });
   if (mejor < 0) return false;
   ultimoToque = performance.now(); mueveMano();
-  const [sx, sy, r, tipo] = L[mejor], h = halladas(), nueva = !h.has(mejor), t = ahora();
+  const [sx, sy, r, tipo] = L[mejor], h = halladas(), t = ahora();
   F.efectos.push({ x: sx, y: sy, r, tipo, t }); if (F.efectos.length > 6) F.efectos.shift();
   SONIDO[tipo](); h.add(mejor); avisaSorpresas();
-  if (nueva && h.size === L.length) { F.polvoras.push(t + 1); }
   return true;
 }
 const COLORES = ['#ffd27a', '#ff7a6b', '#8fd0ff', '#a8f0a0', '#ffb3e0'];
