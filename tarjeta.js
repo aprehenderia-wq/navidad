@@ -180,7 +180,7 @@ $('rincon').addEventListener('click', async e => {
   const f = F, n = (f.escena + 1) % ESCENAS.length, b = e.currentTarget; b.disabled = true;
   try {
     await cargaImagen(`imagenes/${ESCENAS[n][0]}-noche.jpg`); if (F !== f) return;
-    f.escena = n; f.desde = quieto ? -9 : (performance.now() - inicio) / 1000 - .6;
+    callaSorpresa(); f.escena = n; f.desde = quieto ? -9 : (performance.now() - inicio) / 1000 - .6;
     const viejas = [...$('capas').children]; capa(n, 'noche', 'rapida'); setTimeout(() => viejas.forEach(v => v.remove()), 1900);
     $('oido').textContent = ESCENAS[n][1]; avisaSorpresas(); cargaImagen(`imagenes/${ESCENAS[(n + 1) % ESCENAS.length][0]}-noche.jpg`).catch(() => {});
   } catch { $('ir').textContent = 'No cargó'; $('sigue').textContent = 'Toque para intentar de nuevo'; } finally { b.disabled = false; }

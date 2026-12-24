@@ -7,24 +7,38 @@ const SORPRESAS = {
 const LUGAR = { corredor: 'el corredor', parque: 'el parque', tamaleada: 'la tamaleada', cafetal: 'el cafetal', caribe: 'el Caribe', guanacaste: 'Guanacaste' };
 const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'], reyes: ['rey1', 'rey2', 'rey3', 'cafetos'], colacho: ['colacho'], regalos: ['regalo1', 'regalo2', 'regalo3', 'regalo4'] };
 /* ---------- Sonidos ---------- */
+// Cada sorpresa suena sola: el villancico se calla antes de que empiece y vuelve cuando termina.
+// [segundos que espera para empezar, segundos hasta que vuelve el villancico]
+const TURNO = { angel: [.1, 5.4], campanas: [.3, 5.6], tamales: [.1, 3.6], reyes: [.45, 5.4], colacho: [.1, 4.7], regalos: [0, 4.4] };
+let golpe, tarda = 0;
+const son = (midi, fuerza, cuando) => nota(midi, fuerza, cuando + tarda, golpe);
+function callaSorpresa() { // corta la que estaba sonando, para que nunca se junten dos
+  if (!audio || !golpe) return; const a = audio.currentTime, g = golpe; golpe = null; g.gain.setTargetAtTime(0, a, .07); setTimeout(() => g.disconnect(), 700);
+  fondo.gain.cancelScheduledValues(a); fondo.gain.setTargetAtTime(1, a + .3, .7);
+}
+function suena(tipo) {
+  if (!audio) return; callaSorpresa(); golpe = audio.createGain(); golpe.connect(salida); tarda = TURNO[tipo][0];
+  const g = fondo.gain, a = audio.currentTime; g.cancelScheduledValues(a); g.setTargetAtTime(0, a, .06); g.setTargetAtTime(1, a + TURNO[tipo][1], .9);
+  SONIDO[tipo]();
+}
 function campana(midi, cuando, fuerza = .16) {
-  if (!audio) return; const f = 440 * 2 ** ((midi - 69) / 12), t0 = audio.currentTime + cuando;
+  if (!audio) return; const f = 440 * 2 ** ((midi - 69) / 12), t0 = audio.currentTime + cuando + tarda;
   [[.5, .5, 3.2], [1, 1, 2.8], [1.19, .45, 2], [1.5, .3, 1.6], [2, .5, 1.4], [2.74, .22, .8]].forEach(([m, v, d]) => {
-    const o = audio.createOscillator(), a = audio.createGain(); o.frequency.value = f * m; a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza * v, t0 + .008); a.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(a).connect(salida); o.start(t0); o.stop(t0 + d + .05);
+    const o = audio.createOscillator(), a = audio.createGain(); o.frequency.value = f * m; a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza * v, t0 + .008); a.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(a).connect(golpe); o.start(t0); o.stop(t0 + d + .05);
   });
 }
 function soplo(dur, desde, hasta, fuerza) { // olas y vapor: ruido suave filtrado
   if (!audio) return; const n = audio.sampleRate * dur, b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  const s = audio.createBufferSource(), q = audio.createBiquadFilter(), a = audio.createGain(), t0 = audio.currentTime; s.buffer = b; q.type = 'lowpass'; q.frequency.setValueAtTime(desde, t0); q.frequency.linearRampToValueAtTime(hasta, t0 + dur);
-  a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza, t0 + dur * .35); a.gain.linearRampToValueAtTime(0, t0 + dur); s.connect(q).connect(a).connect(salida); s.start(t0);
+  const s = audio.createBufferSource(), q = audio.createBiquadFilter(), a = audio.createGain(), t0 = audio.currentTime + tarda; s.buffer = b; q.type = 'lowpass'; q.frequency.setValueAtTime(desde, t0); q.frequency.linearRampToValueAtTime(hasta, t0 + dur);
+  a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza, t0 + dur * .35); a.gain.linearRampToValueAtTime(0, t0 + dur); s.connect(q).connect(a).connect(golpe); s.start(t0);
 }
 const SONIDO = {
-  angel: () => { [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => nota(m, .26, .2 + i * .3)); campana(72, 2.6, .12); campana(79, 3.1, .1); },
+  angel: () => { [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => son(m, .26, .2 + i * .3)); campana(72, 2.6, .12); campana(79, 3.1, .1); },
   campanas: () => [[72, 0], [67, .65], [72, 1.3], [76, 1.95], [72, 2.6], [67, 3.25]].forEach(([m, c]) => campana(m, c)),
-  tamales: () => { soplo(1.8, 700, 1800, .1); [55, 60, 64, 67].forEach((m, i) => nota(m, .28, .2 + i * .16)); nota(48, .34, 2.2); nota(60, .3, 2.2); },
-  reyes: () => { for (let i = 0; i < 8; i++) nota(i % 2 ? 52 : 45, .26, i * .5); [[69, 0], [71, 1], [72, 1.5], [71, 2], [69, 2.5], [68, 3], [69, 3.5]].forEach(([m, c]) => nota(m, .28, c)); },
-  colacho: () => { soplo(3, 400, 1300, .16); [[76, 0], [76, .25], [76, .5], [76, 1], [76, 1.25], [76, 1.5], [76, 2], [79, 2.25], [72, 2.5], [74, 2.87], [76, 3]].forEach(([m, c]) => nota(m, .3, .3 + c)); }, // «Jingle Bells» (dominio público)
-  regalos: () => { [55, 60, 64, 67].forEach((m, i) => nota(m, .36, .85 + i * .45)); [60, 67, 72, 76].forEach(m => nota(m, .2, 3)); }
+  tamales: () => { soplo(1.8, 700, 1800, .1); [55, 60, 64, 67].forEach((m, i) => son(m, .28, .2 + i * .16)); son(48, .34, 2.2); son(60, .3, 2.2); },
+  reyes: () => { for (let i = 0; i < 8; i++) son(i % 2 || i === 6 ? 52 : 45, .26, i * .5); [[69, 0], [71, 1], [72, 1.5], [71, 2], [69, 2.5], [68, 3], [69, 3.5]].forEach(([m, c]) => son(m, .28, c)); },
+  colacho: () => { soplo(3, 400, 1300, .16); [[76, 0], [76, .25], [76, .5], [76, 1], [76, 1.25], [76, 1.5], [76, 2], [79, 2.25], [72, 2.5], [74, 2.87], [76, 3]].forEach(([m, c]) => son(m, .3, .3 + c)); }, // «Jingle Bells» (dominio público)
+  regalos: () => { [55, 60, 64, 67].forEach((m, i) => son(m, .36, .85 + i * .45)); [60, 67, 72, 76].forEach(m => son(m, .2, 3)); }
 };
 /* ---------- Sorpresas ---------- */
 const claveEscena = () => ESCENAS[F.escena][0], ahora = () => (performance.now() - inicio) / 1000;
@@ -41,8 +55,7 @@ function tocaSorpresa(x, y) {
   ultimoToque = performance.now(); mueveMano();
   const [sx, sy, r, tipo] = L[mejor], h = halladas(), t = ahora();
   if (!F.motivo || F.motivo.tipo !== tipo || F.motivo.vuelta !== F.desde || (F.motivo.t && t - F.motivo.t > 9 && tipo !== 'angel')) F.motivo = { tipo, vuelta: F.desde };
-  if (audio) { const g = fondo.gain, a = audio.currentTime; g.cancelScheduledValues(a); g.setTargetAtTime(.15, a, .06); g.setTargetAtTime(1, a + 4, .8); } // el villancico baja para que se oiga la sorpresa
-  SONIDO[tipo](); h.add(mejor); avisaSorpresas();
+  suena(tipo); h.add(mejor); avisaSorpresas();
   return true;
 }
 function hoja(b, x, y, r, giro, plano, color) { b.save(); b.translate(x, y); b.rotate(giro); b.scale(1, plano); b.fillStyle = color; b.beginPath(); b.moveTo(-r * 1.5, 0); b.quadraticCurveTo(0, -r, r * 1.5, 0); b.quadraticCurveTo(0, r, -r * 1.5, 0); b.fill(); b.restore(); }
