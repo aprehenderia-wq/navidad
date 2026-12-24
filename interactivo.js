@@ -30,10 +30,10 @@ const SONIDO = {
 const claveEscena = () => ESCENAS[F.escena][0], ahora = () => (performance.now() - inicio) / 1000;
 function halladas() { return F.halladas[claveEscena()] ||= new Set(); }
 function avisaSorpresas() { const [, , , tipo, texto] = SORPRESAS[claveEscena()][0]; cargaMotivo(tipo); $('mano').querySelector('span').textContent = texto;
-  // Cuántos rincones lleva y cuál sigue: es lo que invita a recorrer los demás.
+  // En cuál rincón está y cuántos lleva: es lo que invita a recorrer los demás.
   const n = ESCENAS.length; F.primera ??= F.escena; const van = (F.escena - F.primera + n) % n + 1;
   $('lugar').textContent = `Rincón ${van} de ${n}: ${LUGAR[claveEscena()]}`; [...$('puntos').children].forEach((p, i) => p.classList.toggle('ya', i < van));
-  $('ir').textContent = van < n ? 'Ver otro rincón' : 'Volver al primero'; $('sigue').textContent = `${van < n ? 'Sigue' : 'Era'} ${LUGAR[ESCENAS[(F.escena + 1) % n][0]]}`; }
+  $('ir').textContent = van < n ? 'Ver otro rincón' : 'Volver al primero'; $('sigue').textContent = ''; }
 function tocaSorpresa(x, y) {
   const L = SORPRESAS[claveEscena()], yy = y - (H - P); let mejor = -1, cerca = 9;
   L.forEach(([sx, sy, r], i) => { const d = Math.hypot(x - sx * W, yy - sy * P) / Math.max(r * W, 26); if (d < 1 && d < cerca) { cerca = d; mejor = i; } });
