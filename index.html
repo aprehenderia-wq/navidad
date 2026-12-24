@@ -45,20 +45,11 @@ form button{height:50px;border:0;border-radius:8px;padding:0 18px;background:#a8
 #pie{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2cqw;padding:0 3cqw;opacity:0;visibility:hidden;transition:opacity 1s}
 .lista #pie{opacity:1;visibility:visible}
 #pie button{min-height:44px;padding:0 min(2.6cqw,14px);font-size:min(3.75cqw,16px);white-space:nowrap;border-radius:8px;border:1px solid #fff6e266;background:#0b1230cc}
-#desear{background:#a81f28!important}
 #aviso{position:absolute;left:0;right:0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px);margin:0;text-align:center;font-size:min(4cqw,17px);text-shadow:0 1px 3px #050a20,0 0 12px #050a20;pointer-events:none;opacity:0;transition:opacity .6s}
 .lista #aviso{opacity:1}
 #son{position:absolute;top:max(4px,env(safe-area-inset-top));right:4px;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity 1s}
 .encendida #son{opacity:.9;visibility:visible}
 #son .raya{display:none}#son.mudo .raya{display:block}
-#forma-deseo{position:absolute;left:5cqw;right:5cqw;top:14%;padding:18px;border-radius:10px;background:#0b1230;border:1px solid #fff6e240;opacity:0;visibility:hidden;transition:opacity .3s}
-.deseando #forma-deseo{opacity:1;visibility:visible}
-.deseando #pie,.deseando #aviso{opacity:0;visibility:hidden}
-#forma-deseo label{display:block;font-style:italic;font-size:26px;margin-bottom:12px}
-#forma-deseo input{width:100%}
-#forma-deseo p{margin:10px 0 14px;font-size:15px}
-#forma-deseo button{flex:1 1 auto;padding:0 10px;font-size:16px;white-space:nowrap}
-#cancela{background:#26305c!important}
 #oido{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){#carta{transition:none}#capas img{transition:none}}
 </style>
@@ -79,15 +70,9 @@ form button{height:50px;border:0;border-radius:8px;padding:0 18px;background:#a8
       <button>Encender</button>
     </div>
   </form>
-  <div id="pie"><button id="desear" type="button">Pedir un deseo</button><button id="rincon" type="button">Otro rincón</button><button id="otra" type="button">Otro nombre</button></div>
+  <div id="pie"><button id="rincon" type="button">Ver otro rincón</button><button id="otra" type="button">Otro nombre</button></div>
   <p id="aviso" role="status"></p>
   <button id="son" type="button" aria-label="Quitar música"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="raya" d="M3 3l18 18"/></svg></button>
-  <form id="forma-deseo" autocomplete="off">
-    <label for="deseo">Pida un deseo</label>
-    <input id="deseo" maxlength="80" placeholder="Que este año…" enterkeyhint="send" required>
-    <p>No se guarda ni se envía a nadie.</p>
-    <div class="fila"><button id="cancela" type="button">Cancelar</button><button>Enviarlo al cielo</button></div>
-  </form>
   <div id="oido" role="status"></div>
 </main>
 <script src="luces.js"></script>

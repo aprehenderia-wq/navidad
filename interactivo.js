@@ -1,4 +1,4 @@
-/* Sorpresas para tocar: [x, y, tamaño, efecto] en fracciones de la pintura. Y el deseo que se vuelve estrella. */
+/* Sorpresas para tocar: [x, y, tamaño, efecto] en fracciones de la pintura. */
 const SORPRESAS = {
   corredor: [[.47, .655, .10, 'brilla'], [.77, .75, .13, 'colores'], [.12, .71, .10, 'vapor'], [.22, .81, .12, 'petalos']],
   parque: [[.50, .545, .13, 'campanas'], [.375, .655, .11, 'musica'], [.665, .62, .09, 'colores'], [.22, .81, .13, 'petalos']],
@@ -65,29 +65,3 @@ function animaSorpresas(b, t) {
     b.globalCompositeOperation = 'lighter';
   }
 }
-/* ---------- El deseo: solo vive en esta pantalla; no se guarda ni se envía ---------- */
-const PUESTOS = [[.13, .045], [.87, .075], [.27, .022], [.74, .028], [.06, .095], [.94, .13]];
-function pideDeseo(texto) {
-  const i = F.deseos.length, [x, y] = PUESTOS[i % PUESTOS.length];
-  F.deseos.push({ texto, t: quieto ? -99 : ahora(), x: x + Math.floor(i / 6) * .03, y });
-  [60, 64, 67, 72, 76, 79, 84].forEach((m, j) => nota(m, .22, .3 + j * .42)); campana(84, 3.9, .07);
-  avisa('Su deseo va subiendo…'); const f = F; setTimeout(() => { if (F === f) { avisa('Su deseo ya es una estrella'); setTimeout(() => { if (F === f) avisaSorpresas(); }, 4500); } }, quieto ? 0 : 4300);
-}
-function animaDeseos(g, t) {
-  const oro = brillo('#ffe2a0');
-  for (const d of F.deseos) {
-    const u = t - d.t, x1 = d.x * W, y1 = d.y * H, sube1 = q => { const e = q * q * (3 - 2 * q); return [W / 2 + (x1 - W / 2) * e + Math.sin(q * 7) * W * .06 * (1 - q), H * .62 + (y1 - H * .62) * e]; };
-    if (u < 2.2) { // las palabras se deshacen en luz
-      g.save(); g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff3cf'; g.shadowColor = '#ffb84a'; g.shadowBlur = 14 * k; g.globalAlpha = sube(u, 0, .3) * (1 - sube(u, 1.1, 1)); g.font = `italic ${F.msj * .95}px Lora`;
-      const l = parte(g, d.texto, W - 60); l.forEach((r, i) => g.fillText(r, W / 2, H * .62 - u * H * .015 + (i - (l.length - 1) / 2) * F.msj * 1.3)); g.restore();
-    }
-    const q = clamp((u - .9) / 3.2, 0, 1);
-    if (u > .9 && q < 1) { for (let i = 24; i >= 0; i--) { const e = q - i * .012; if (e < 0) continue; const [x, y] = sube1(e); punto(g, oro, x + (mota(i, 3) - .5) * i * .6, y + (mota(i, 4) - .5) * i * .6, W * (.008 + .016 * (1 - i / 25)), (1 - i / 25) * .8); } const [x, y] = sube1(q); punto(g, oro, x, y, W * .07, 1); }
-    if (q === 1) { const v = u - 4.1, r = W * (.045 + .09 * Math.exp(-v * 2)) * (quieto ? 1 : 1 + .12 * Math.sin(t * 2.4)); punto(g, oro, x1, y1, r, 1); g.globalAlpha = .85; g.drawImage(oro, x1 - r * 1.9, y1 - r * .09, r * 3.8, r * .18); g.drawImage(oro, x1 - r * .09, y1 - r * 1.9, r * .18, r * 3.8); }
-  }
-}
-function abreDeseo(si) { carta.classList.toggle('deseando', si); if (si) { $('deseo').value = ''; $('deseo').focus(); } else $('deseo').blur(); }
-$('desear').addEventListener('click', () => abreDeseo(true));
-$('cancela').addEventListener('click', () => { abreDeseo(false); $('desear').focus(); });
-$('forma-deseo').addEventListener('keydown', e => { if (e.key === 'Escape') { abreDeseo(false); $('desear').focus(); } });
-$('forma-deseo').addEventListener('submit', e => { e.preventDefault(); const v = $('deseo').value.trim().replace(/\s+/g, ' '); if (!v || !F) return; abreDeseo(false); pideDeseo(v); });

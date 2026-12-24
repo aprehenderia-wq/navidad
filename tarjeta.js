@@ -124,7 +124,6 @@ function dibuja(t) {
   luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.42 + .16 * Math.sin(t * (1 + i % 5 * .35) + i * 1.7) + (quieto ? 0 : .34 * Math.max(0, Math.sin(t * 1.9 - x * 11)) ** 4))); });
   for (const l of F.luciernagas) { const x = l.x + Math.sin(t * l.v * .5 + l.f) * .06, y = l.y + Math.cos(t * l.v * .37 + l.f * 2) * .02; punto(b, brillo('#e9ff9a'), ox + x * iw, oy + y * ih, iw * .013, sube(t, 5 + l.f / 2, 2) * Math.max(0, Math.sin(t * l.v + l.f))); }
   if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaSorpresas(b, t); animaCielo(g, t, fin); }
-  animaDeseos(g, t); g.globalCompositeOperation = 'lighter';
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
   g.globalAlpha = sube(t, 2.2, 1.2); g.font = `italic ${F.chico}px Lora`; g.fillText('La Navidad de', W / 2, F.y0 + F.chico * .7);
@@ -157,7 +156,7 @@ async function enciende(bruto) {
   $('capas').replaceChildren(); if (escena) capa(escena, 'dia', '');
   capa(escena, 'noche', 'noche');
   const r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
-  F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], polvoras: [], deseos: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
+  F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], polvoras: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
     estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })),
     luciernagas: Array.from({ length: 26 }, () => ({ x: .5 + r() * .5, y: .46 + r() * .3, f: r() * 6.3, v: .5 + r() })) };
   mide(); carta.classList.remove('lista'); carta.classList.add('encendida');
@@ -178,18 +177,17 @@ $('rincon').addEventListener('click', async e => {
     f.escena = n; f.desde = quieto ? -9 : (performance.now() - inicio) / 1000 - .6;
     const viejas = [...$('capas').children]; capa(n, 'noche', 'rapida'); setTimeout(() => viejas.forEach(v => v.remove()), 1900);
     $('oido').textContent = ESCENAS[n][1]; avisaSorpresas(); cargaImagen(`imagenes/${ESCENAS[(n + 1) % ESCENAS.length][0]}-noche.jpg`).catch(() => {});
-  } catch { b.textContent = 'No cargó'; setTimeout(() => b.textContent = 'Otro rincón', 2500); } finally { b.disabled = false; }
+  } catch { b.textContent = 'No cargó'; setTimeout(() => b.textContent = 'Ver otro rincón', 2500); } finally { b.disabled = false; }
 });
 $('forma').addEventListener('submit', e => { e.preventDefault(); $('nombre').blur(); enciende($('nombre').value); });
-$('otra').addEventListener('click', () => { vuelta++; cancelAnimationFrame(reloj); F = null; dibuja(0); $('capas').replaceChildren(); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista', 'deseando'); $('nombre').value = ''; $('nombre').focus(); });
+$('otra').addEventListener('click', () => { vuelta++; cancelAnimationFrame(reloj); F = null; dibuja(0); $('capas').replaceChildren(); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista'); $('nombre').value = ''; $('nombre').focus(); });
 $('son').addEventListener('click', e => { mudo = !mudo; if (salida) salida.gain.value = mudo ? 0 : 1; const b = e.currentTarget; b.classList.toggle('mudo', mudo); b.setAttribute('aria-label', mudo ? 'Poner música' : 'Quitar música'); });
 carta.addEventListener('pointerdown', e => {
-  if (!F || e.target.closest('button,form') || carta.classList.contains('deseando')) return;
+  if (!F || e.target.closest('button,form')) return;
   const c = carta.getBoundingClientRect(), x = e.clientX - c.left, y = e.clientY - c.top;
   if (carta.classList.contains('lista') && tocaSorpresa(x, y)) return;
   if (quieto) return;
   F.toques.push({ x, y, t: (performance.now() - inicio) / 1000, s: Math.random() * 99 }); if (F.toques.length > 8) F.toques.shift();
   nota(ESCALA[Math.min(8, Math.floor((1 - y / H) * 9))], .2, 0);
 });
-// El teclado del teléfono no debe reacomodar la tarjeta mientras se escribe un deseo.
-addEventListener('resize', () => { if (!carta.classList.contains('deseando')) mide(); }); $('deseo').addEventListener('blur', () => setTimeout(mide, 350)); mide();
+addEventListener('resize', mide); mide();
