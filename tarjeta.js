@@ -14,6 +14,12 @@ const SALUDOS = [
 ];
 const TONOS = [['#ffd98a', '#fff3cf'], ['#ffc27a', '#ffeccb'], ['#ffe08f', '#ffffff'], ['#ffb98c', '#fff0de']];
 
+const ESCENAS = [
+  ['corredor', 'El corredor de adobe, con portal y carreta'], ['parque', 'El parque del pueblo, con la iglesia y el quiosco'],
+  ['tamaleada', 'La tamaleada, con el fogón encendido'], ['cafetal', 'El cafetal en cosecha, con el volcán al fondo'],
+  ['caribe', 'La Navidad en el Caribe, en una casa de madera junto al mar'], ['guanacaste', 'La Navidad en una playa de Guanacaste, con un bote iluminado']
+];
+
 /* ---------- Lo que cambia con cada nombre ---------- */
 const semilla = s => { let h = 2166136261; for (const c of s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) h = Math.imul(h ^ c.codePointAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
 const azar = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -41,9 +47,19 @@ const NOCHE = [[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[7
 const ACORDES = [48,48,48,48,55,55,48,48,53,53,48,48,53,53,48,48,55,55,48,48,48,55,48,48];
 const ESCALA = [60, 62, 64, 67, 69, 72, 74, 76, 79];
 
+/* ---------- Escenas: la pintura de día, la de noche y sus bombillos ---------- */
+const guardadas = {};
+const cargaImagen = src => guardadas[src] ||= new Promise((bien, mal) => { const i = new Image(); i.onload = () => bien(src); i.onerror = () => { delete guardadas[src]; mal(); }; i.src = src; });
+const cargaEscena = n => Promise.all(['dia', 'noche'].map(m => cargaImagen(`imagenes/${ESCENAS[n][0]}-${m}.jpg`)));
+function capa(n, momento, clase) {
+  const i = new Image(); i.alt = momento === 'noche' ? ESCENAS[n][1] : ''; i.className = clase; i.src = `imagenes/${ESCENAS[n][0]}-${momento}.jpg`;
+  $('capas').append(i); i.getBoundingClientRect(); i.classList.add('ver'); return i;
+}
+const espera = ms => new Promise(r => setTimeout(r, ms));
+
 /* ---------- La función ---------- */
 const T = { nombre: 3.2, letra: .34 };
-let F = null, inicio = 0, reloj = 0;
+let vuelta = 0, F = null, inicio = 0, reloj = 0;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sube = (t, a, d) => { const x = clamp((t - a) / d, 0, 1); return x * x * (3 - 2 * x); };
 let W, H, k;
 function mide() {
@@ -98,7 +114,8 @@ function dibuja(t) {
   for (const e of F.estrellas) punto(g, blanca, e.x * W, e.y * H, e.r, sube(t, 1.5 + e.f / 3, 2) * (.55 + .45 * Math.sin(t * e.v + e.f)) * (e.y > .06 && e.y < .33 ? .45 : .9));
   // Los bombillos del corredor, uno por uno.
   const esc = Math.max(W / 9, H / 16), iw = esc * 9, ih = esc * 16, ox = (W - iw) / 2, oy = (H - ih) / 2;
-  LUCES.forEach(([x, y], i) => { const a = sube(t, 1 + i / LUCES.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.5 + .22 * Math.sin(t * (1 + i % 5 * .35) + i * 1.7))); });
+  const luces = LUCES[ESCENAS[F.escena][0]], te = t - F.desde;
+  luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.5 + .22 * Math.sin(t * (1 + i % 5 * .35) + i * 1.7))); });
   for (const l of F.luciernagas) { const x = l.x + Math.sin(t * l.v * .5 + l.f) * .06, y = l.y + Math.cos(t * l.v * .37 + l.f * 2) * .02; punto(b, brillo('#e9ff9a'), ox + x * iw, oy + y * ih, iw * .013, sube(t, 5 + l.f / 2, 2) * Math.max(0, Math.sin(t * l.v + l.f))); }
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
@@ -123,8 +140,14 @@ async function enciende(bruto) {
   const nombre = arregla(bruto); if (!nombre) return;
   abreAudio(); cancelAnimationFrame(reloj);
   await Promise.all([document.fonts.load('italic 40px Lora'), document.fonts.load('20px Lora')]).catch(() => {});
-  const sem = semilla(nombre), r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
-  F = { nombre, sem, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
+  const sem = semilla(nombre), turno = ++vuelta; let escena = sem % ESCENAS.length;
+  // Si la conexión es lenta, se queda con la primera pintura.
+  if (!await Promise.race([cargaEscena(escena).then(() => true, () => false), espera(7000)])) escena = 0;
+  if (turno !== vuelta) return;
+  $('capas').replaceChildren(); if (escena) capa(escena, 'dia', '');
+  capa(escena, 'noche', 'noche');
+  const r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
+  F = { nombre, sem, escena, desde: 0, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
     estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })),
     luciernagas: Array.from({ length: 26 }, () => ({ x: .5 + r() * .5, y: .46 + r() * .3, f: r() * 6.3, v: .5 + r() })) };
   mide(); carta.classList.remove('lista'); carta.classList.add('encendida');
@@ -136,7 +159,18 @@ async function enciende(bruto) {
   ACORDES.forEach((m, i) => [0, 7, 12].forEach((s, j) => nota(m + s, .09, t0 + (i * 6 + j * 2) * p)));
   inicio = performance.now() - (quieto ? 60000 : 0); cuadro();
 }
+// La pintura se va cargando mientras la persona escribe.
+let pausa; $('nombre').addEventListener('input', e => { clearTimeout(pausa); pausa = setTimeout(() => { const n = arregla(e.target.value); if (n) cargaEscena(semilla(n) % ESCENAS.length).catch(() => {}); }, 350); });
+$('rincon').addEventListener('click', async e => {
+  const f = F, n = (f.escena + 1) % ESCENAS.length, b = e.currentTarget; b.disabled = true;
+  try {
+    await cargaImagen(`imagenes/${ESCENAS[n][0]}-noche.jpg`); if (F !== f) return;
+    f.escena = n; f.desde = quieto ? -9 : (performance.now() - inicio) / 1000 - .6;
+    const viejas = [...$('capas').children]; capa(n, 'noche', 'rapida'); setTimeout(() => viejas.forEach(v => v.remove()), 1900);
+    $('oido').textContent = ESCENAS[n][1]; cargaImagen(`imagenes/${ESCENAS[(n + 1) % ESCENAS.length][0]}-noche.jpg`).catch(() => {});
+  } catch { b.textContent = 'No cargó, pruebe otra vez'; setTimeout(() => b.textContent = 'Ver otro rincón', 2500); } finally { b.disabled = false; }
+});
 $('forma').addEventListener('submit', e => { e.preventDefault(); $('nombre').blur(); enciende($('nombre').value); });
-$('otra').addEventListener('click', () => { cancelAnimationFrame(reloj); F = null; dibuja(0); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista'); $('nombre').value = ''; $('nombre').focus(); });
-$('son').addEventListener('click', e => { mudo = !mudo; if (salida) salida.gain.value = mudo ? 0 : 1; e.target.textContent = mudo ? 'Poner música' : 'Quitar música'; });
+$('otra').addEventListener('click', () => { vuelta++; cancelAnimationFrame(reloj); F = null; dibuja(0); $('capas').replaceChildren(); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista'); $('nombre').value = ''; $('nombre').focus(); });
+$('son').addEventListener('click', e => { mudo = !mudo; if (salida) salida.gain.value = mudo ? 0 : 1; e.target.textContent = mudo ? 'Con música' : 'Sin música'; });
 addEventListener('resize', mide); mide();
