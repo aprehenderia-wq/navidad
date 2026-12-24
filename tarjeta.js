@@ -101,7 +101,6 @@ function compone() {
   // Cuándo se enciende cada letra: avanza de izquierda a derecha, línea por línea.
   g.font = `italic ${tam}px Lora`; F.tramos = []; let n = 0;
   mejor.forEach((l, i) => { const w = g.measureText(l).width; [...l].forEach((ch, j) => { const izq = W / 2 - w / 2 + g.measureText([...l].slice(0, j).join('')).width; F.tramos.push({ linea: i, x: izq, n: ch === ' ' ? n : n++ }); }); });
-  F.camino = []; for (const t of F.tramos) F.camino[t.n] = [t.x + tam * .22, F.base[t.linea] - tam * .3]; F.camino.length = F.letras;
   for (const p of F.puntos) { const li = mejor.length > 1 && p.y > F.base[0] + tam * .27 ? 1 : 0; let t = F.tramos.find(t => t.linea === li); for (const s of F.tramos) if (s.linea === li && s.x <= p.x) t = s; p.t = T.nombre + t.n * T.letra + (p.f / 6.3) * .3; }
 }
 const sprites = {};
@@ -121,9 +120,8 @@ function dibuja(t) {
   // Los bombillos del corredor, uno por uno.
   const iw = W, ih = P, ox = 0, oy = 0;
   const luces = LUCES[ESCENAS[F.escena][0]], te = t - F.desde;
-  luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.42 + .16 * Math.sin(t * (1 + i % 5 * .35) + i * 1.7) + (quieto ? 0 : .34 * Math.max(0, Math.sin(t * 1.9 - x * 11)) ** 4))); });
-  for (const l of F.luciernagas) { const x = l.x + Math.sin(t * l.v * .5 + l.f) * .06, y = l.y + Math.cos(t * l.v * .37 + l.f * 2) * .02; punto(b, brillo('#e9ff9a'), ox + x * iw, oy + y * ih, iw * .013, sube(t, 5 + l.f / 2, 2) * Math.max(0, Math.sin(t * l.v + l.f))); }
-  if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaSorpresas(b, t); animaCielo(g, t, fin); }
+  luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.44 + .06 * Math.sin(t * (.5 + i % 5 * .15) + i * 1.7))); });
+  if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaSorpresas(b, t); animaCielo(g, t); }
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
   g.globalAlpha = sube(t, 2.2, 1.2); g.font = `italic ${F.chico}px Lora`; g.fillText('La Navidad de', W / 2, F.y0 + F.chico * .7);
@@ -157,8 +155,7 @@ async function enciende(bruto) {
   capa(escena, 'noche', 'noche');
   const r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
   F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
-    estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })),
-    luciernagas: Array.from({ length: 26 }, () => ({ x: .5 + r() * .5, y: .46 + r() * .3, f: r() * 6.3, v: .5 + r() })) };
+    estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })) };
   mide(); carta.classList.remove('lista'); carta.classList.add('encendida');
   $('oido').textContent = `La Navidad de ${nombre}. ${F.texto} ${FIRMA}.`;
   // Cada letra enciende su propia nota: cada nombre tiene su melodía.
