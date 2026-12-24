@@ -10,15 +10,14 @@ const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'],
 // Cada sorpresa suena sola: el villancico se calla antes de que empiece y vuelve cuando termina.
 // [segundos que espera para empezar, segundos hasta que vuelve el villancico]
 const TURNO = { angel: [.1, 5.4], campanas: [.3, 5.6], tamales: [.1, 3.6], reyes: [.45, 5.4], colacho: [.1, 4.7], regalos: [0, 4.4] };
-let golpe, tarda = 0;
+let golpe, tarda = 0, acaba = 0;
 const son = (midi, fuerza, cuando) => nota(midi, fuerza, cuando + tarda, golpe);
 function callaSorpresa() { // corta la que estaba sonando, para que nunca se junten dos
-  if (!audio || !golpe) return; const a = audio.currentTime, g = golpe; golpe = null; g.gain.setTargetAtTime(0, a, .07); setTimeout(() => g.disconnect(), 700);
-  fondo.gain.cancelScheduledValues(a); fondo.gain.setTargetAtTime(1, a + .3, .7);
+  if (!audio || !golpe) return; const a = audio.currentTime, g = golpe; golpe = null; if (a > acaba) return; g.gain.setTargetAtTime(0, a, .07); setTimeout(() => g.disconnect(), 700); pausaVillancico(.8);
 }
 function suena(tipo) {
   if (!audio) return; callaSorpresa(); golpe = audio.createGain(); golpe.connect(salida); tarda = TURNO[tipo][0];
-  const g = fondo.gain, a = audio.currentTime; g.cancelScheduledValues(a); g.setTargetAtTime(0, a, .06); g.setTargetAtTime(1, a + TURNO[tipo][1], .9);
+  acaba = audio.currentTime + TURNO[tipo][1]; pausaVillancico(TURNO[tipo][1]);
   SONIDO[tipo]();
 }
 function campana(midi, cuando, fuerza = .16) {

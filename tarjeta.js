@@ -40,7 +40,7 @@ function abreAudio() {
 // El teléfono puede pausar el audio (una llamada, cambiar de aplicación): se reactiva al volver o al tocar.
 function despierta() { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); }
 for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); else if (audio) audio.suspend().catch(() => {}); }); // no sigue sonando con la tarjeta escondida
 function nota(midi, fuerza, cuando, por = salida) {
   if (!audio) return;
   const f = 440 * 2 ** ((midi - 69) / 12), t0 = audio.currentTime + cuando;
@@ -53,6 +53,22 @@ function nota(midi, fuerza, cuando, por = salida) {
 // «Noche de paz» (dominio público): nota y duración en corcheas.
 const NOCHE = [[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,3],[67,1],[64,2],[67,3],[65,1],[62,2],[60,12]];
 const ACORDES = [48,48,48,48,55,55,48,48,53,53,48,48,53,53,48,48,55,55,48,48,48,55,48,48];
+// El villancico va por frases de cuatro compases y se repite. Tras una sorpresa retoma la frase que se cortó.
+const PULSO = .2, FRASES = []; { let u = 0; for (const [m, d] of NOCHE) { (FRASES[Math.floor(u / 24)] ||= []).push([m, u % 24]); u += d; } }
+let sigueFrase = null, sonadas = [];
+function villancico() {
+  if (!sigueFrase || !audio || audio.state !== 'running') return; const a = audio.currentTime; if (sigueFrase.t - a > 1.2) return;
+  const i = sigueFrase.i, t = Math.max(sigueFrase.t, a + .05), c = t - a;
+  for (const [m, u] of FRASES[i]) nota(m, .24, c + u * PULSO, fondo);
+  ACORDES.slice(i * 4, i * 4 + 4).forEach((m, k) => [0, 7, 12].forEach((s, j) => nota(m + s, .09, c + (k * 6 + j * 2) * PULSO, fondo)));
+  sonadas = [...sonadas.slice(-1), { i, t }]; sigueFrase = { i: (i + 1) % FRASES.length, t: t + 24 * PULSO + (i === FRASES.length - 1 ? .8 : 0) };
+}
+setInterval(villancico, 300);
+function pausaVillancico(seg) { // se calla ya y vuelve dentro de «seg» segundos
+  if (!audio || !sigueFrase) return; const a = audio.currentTime, g = fondo, va = sonadas.filter(f => f.t <= a).pop() || sonadas[0];
+  g.gain.setTargetAtTime(0, a, .06); setTimeout(() => g.disconnect(), 700);
+  fondo = audio.createGain(); fondo.connect(salida); sigueFrase = { i: va ? va.i : sigueFrase.i, t: va ? a + seg : Math.max(sigueFrase.t, a + seg) }; sonadas = va ? [{ i: va.i, t: -1 }] : [];
+}
 const ESCALA = [60, 62, 64, 67, 69, 72, 74, 76, 79];
 
 /* ---------- Escenas: la pintura de día, la de noche y sus bombillos ---------- */
@@ -169,9 +185,7 @@ async function enciende(bruto) {
   $('oido').textContent = `La Navidad de ${nombre}. ${F.texto} ${FIRMA}.`;
   // Cada letra enciende su propia nota: cada nombre tiene su melodía.
   letras.forEach((c, i) => nota(ESCALA[semilla(c + 'x') % ESCALA.length], .26, T.nombre + i * T.letra));
-  const p = .2, t0 = T.nombre + letras.length * T.letra + 1; let t = t0;
-  for (const [m, d] of NOCHE) { nota(m, .24, t, fondo); t += d * p; }
-  ACORDES.forEach((m, i) => [0, 7, 12].forEach((s, j) => nota(m + s, .09, t0 + (i * 6 + j * 2) * p, fondo)));
+  if (audio) sigueFrase = { i: 0, t: audio.currentTime + T.nombre + letras.length * T.letra + 1 };
   inicio = performance.now() - (quieto ? 60000 : 0); cuadro();
 }
 // La pintura se va cargando mientras la persona escribe.
