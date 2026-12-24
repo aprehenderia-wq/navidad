@@ -2,7 +2,7 @@
 const SORPRESAS = {
   corredor: [[.47, .655, .17, 'angel', 'Toque el portal']], parque: [[.47, .53, .20, 'campanas', 'Toque la iglesia']],
   tamaleada: [[.33, .62, .17, 'tamales', 'Toque la olla']], cafetal: [[.46, .59, .24, 'reyes', 'Toque la casita']],
-  caribe: [[.84, .67, .17, 'colacho', 'Toque el mar']], guanacaste: [[.35, .79, .20, 'regalos', 'Toque el bote']]
+  caribe: [[.84, .67, .17, 'colacho', 'Toque el mar']], guanacaste: [[.35, .735, .24, 'regalos', 'Toque el bote']]
 };
 const LUGAR = { corredor: 'el corredor', parque: 'el parque', tamaleada: 'la tamaleada', cafetal: 'el cafetal', caribe: 'el Caribe', guanacaste: 'Guanacaste' };
 const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'], reyes: ['rey1', 'rey2', 'rey3', 'cafetos'], colacho: ['colacho'], regalos: ['regalo1', 'regalo2', 'regalo3', 'regalo4'] };

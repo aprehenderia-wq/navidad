@@ -6,11 +6,11 @@ const SALUDOS = [
   'Que en su casa nunca falte el café chorreado ni con quién compartirlo.',
   'Que el portal le traiga paz, y la mesa, buena compañía.',
   'Que los tamales alcancen para todos, y las risas, para todo el año.',
-  'Que los vientos de diciembre le traigan puras cosas buenas.',
+  'Que los vientos de diciembre le traigan puras alegrías.',
   'Que haya luz en el corredor y cariño en la mesa.',
   'Que el año nuevo llegue como las pastoras: lleno de color.',
-  'Que la Nochebuena huela a ciprés, a tamal y a familia.',
-  'Que siempre haya una casa con la luz encendida esperándole.'
+  'Que la Nochebuena huela a ciprés, a tamal y a hogar.',
+  'Que nunca le falte una luz encendida ni un abrazo sincero.'
 ];
 const TONOS = [['#ffd98a', '#fff3cf'], ['#ffc27a', '#ffeccb'], ['#ffe08f', '#ffffff'], ['#ffb98c', '#fff0de']];
 
