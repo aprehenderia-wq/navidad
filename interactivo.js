@@ -36,12 +36,13 @@ function halladas() { return F.halladas[claveEscena()] ||= new Set(); }
 function avisa(texto) { $('aviso').textContent = texto; }
 function avisaSorpresas() {
   const n = halladas().size, m = SORPRESAS[claveEscena()].length;
-  avisa(n === 0 ? 'Toque los círculos de luz' : n < m ? `${n} de ${m} sorpresas` : '¡Las encontró todas! Vea otro rincón');
+  avisa(n === 0 ? `Toque la pintura: tiene ${m} sorpresas` : n < m ? `Encontró ${n} de ${m} sorpresas` : '¡Las encontró todas! Vea otro rincón');
 }
 function tocaSorpresa(x, y) {
   const L = SORPRESAS[claveEscena()], yy = y - (H - P); let mejor = -1, cerca = 9;
   L.forEach(([sx, sy, r], i) => { const d = Math.hypot(x - sx * W, yy - sy * P) / Math.max(r * W, 26); if (d < 1 && d < cerca) { cerca = d; mejor = i; } });
   if (mejor < 0) return false;
+  ultimoToque = performance.now(); mueveMano();
   const [sx, sy, r, tipo] = L[mejor], h = halladas(), nueva = !h.has(mejor), t = ahora();
   F.efectos.push({ x: sx, y: sy, r, tipo, t }); if (F.efectos.length > 6) F.efectos.shift();
   SONIDO[tipo](); h.add(mejor); avisaSorpresas();
@@ -50,7 +51,7 @@ function tocaSorpresa(x, y) {
 }
 const COLORES = ['#ffd27a', '#ff7a6b', '#8fd0ff', '#a8f0a0', '#ffb3e0'];
 function animaSorpresas(b, t) {
-  const L = SORPRESAS[claveEscena()], h = halladas();
+  if (F.foto) return; const L = SORPRESAS[claveEscena()], h = halladas();
   // Un latido de luz señala lo que falta por tocar.
   if (carta.classList.contains('lista')) L.forEach(([x, y], i) => { if (h.has(i)) return; const q = (t * .55 + i * .27) % 1; b.globalAlpha = (1 - q) * .85; b.strokeStyle = '#ffe9b8'; b.lineWidth = 2; b.beginPath(); b.arc(x * W, y * P, W * (.012 + q * .05), 0, 6.3); b.stroke(); punto(b, brillo('#ffe2a0'), x * W, y * P, W * .03, .75 + .25 * Math.sin(t * 4 + i)); });
   F.efectos = F.efectos.filter(e => t - e.t < 4.5);
@@ -65,3 +66,44 @@ function animaSorpresas(b, t) {
     b.globalCompositeOperation = 'lighter';
   }
 }
+/* ---------- La manito que enseña dónde tocar ---------- */
+let ultimoToque = 0;
+function mueveMano() {
+  const lista = F && carta.classList.contains('lista'), i = lista ? SORPRESAS[claveEscena()].findIndex((_, j) => !halladas().has(j)) : -1;
+  const ver = i >= 0 && performance.now() - ultimoToque > 3500;
+  if (ver) { const [x, y] = SORPRESAS[claveEscena()][i]; $('mano').style.left = x * 100 + '%'; $('mano').style.top = y * 100 + '%'; $('mano').classList.toggle('izq', x > .62); }
+  $('mano').classList.toggle('ver', ver);
+}
+setInterval(mueveMano, 400);
+/* ---------- Guardar la tarjeta: la imagen se arma en el teléfono y no se envía a ningún lado ---------- */
+const abreImagen = src => new Promise((bien, mal) => { const i = new Image(); i.onload = () => bien(i); i.onerror = mal; i.src = src; });
+async function haceFoto() {
+  const f = F, noche = await abreImagen(`imagenes/${claveEscena()}-noche.jpg`); if (F !== f) throw 0;
+  const o = document.createElement('canvas'), c = document.createElement('canvas'); o.width = c.width = 1080; o.height = c.height = 1920;
+  const p = c.getContext('2d'), m = p.createLinearGradient(0, 0, 0, 1920 * .09); m.addColorStop(0, '#0000'); m.addColorStop(1, '#000');
+  p.drawImage(noche, 0, 0, 1080, 1920); p.globalCompositeOperation = 'destination-in'; p.fillStyle = m; p.fillRect(0, 0, 1080, 1920);
+  // Se dibuja un instante a tamaño de foto y se devuelve la pantalla a su medida, todo antes del siguiente cuadro.
+  const { toques, efectos } = F, baja = 90, g = o.getContext('2d');
+  try {
+    F.toques = []; F.efectos = []; F.foto = true; W = 400; k = 2.7; P = H = W * 16 / 9; cieloAlto = P * .345;
+    for (const x of [cielo, bomb]) { x.width = 1080; x.height = 1920; }
+    compone(); dibuja(T.nombre + F.letras * T.letra + 16);
+    g.fillStyle = '#0d1333'; g.fillRect(0, 0, 1080, 1920); for (const x of [c, bomb, cielo]) g.drawImage(x, 0, baja);
+  } finally { Object.assign(F, { toques, efectos, foto: false }); mide(); dibuja(ahora()); }
+  return new Promise((bien, mal) => o.toBlob(b => b ? bien(b) : mal(), 'image/jpeg', .92));
+}
+let archivo, enlace;
+$('guardar').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = 'Preparando…';
+  try {
+    const nombre = F.nombre, foto = await haceFoto();
+    archivo = new File([foto], `Navidad de ${nombre}.jpg`.replace(/[\\/:*?"<>|]/g, ''), { type: 'image/jpeg' });
+    if (enlace) URL.revokeObjectURL(enlace); enlace = URL.createObjectURL(foto);
+    $('muestra').src = enlace; $('muestra').alt = `Tarjeta de Navidad de ${nombre}`; $('bajar').href = enlace; $('bajar').download = archivo.name;
+    const puede = !!navigator.canShare?.({ files: [archivo] }); $('compartir').hidden = !puede;
+    $('como').textContent = puede ? 'Toque «Compartir», elija WhatsApp y después «Mi estado».' : 'También puede dejar el dedo sobre la imagen para guardarla.';
+    $('foto').showModal();
+  } catch { b.textContent = 'No se pudo'; await espera(2000); } finally { b.disabled = false; b.textContent = 'Guardar tarjeta'; }
+});
+$('compartir').addEventListener('click', () => navigator.share({ files: [archivo] }).catch(e => { if (e.name !== 'AbortError') $('como').textContent = 'No se pudo compartir. Toque «Descargar» y súbala desde sus fotos.'; }));
+$('cierra').addEventListener('click', () => $('foto').close());

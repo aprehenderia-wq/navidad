@@ -177,7 +177,7 @@ $('rincon').addEventListener('click', async e => {
     f.escena = n; f.desde = quieto ? -9 : (performance.now() - inicio) / 1000 - .6;
     const viejas = [...$('capas').children]; capa(n, 'noche', 'rapida'); setTimeout(() => viejas.forEach(v => v.remove()), 1900);
     $('oido').textContent = ESCENAS[n][1]; avisaSorpresas(); cargaImagen(`imagenes/${ESCENAS[(n + 1) % ESCENAS.length][0]}-noche.jpg`).catch(() => {});
-  } catch { b.textContent = 'No cargó'; setTimeout(() => b.textContent = 'Ver otro rincón', 2500); } finally { b.disabled = false; }
+  } catch { b.textContent = 'No cargó'; setTimeout(() => b.textContent = 'Otro rincón', 2500); } finally { b.disabled = false; }
 });
 $('forma').addEventListener('submit', e => { e.preventDefault(); $('nombre').blur(); enciende($('nombre').value); });
 $('otra').addEventListener('click', () => { vuelta++; cancelAnimationFrame(reloj); F = null; dibuja(0); $('capas').replaceChildren(); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista'); $('nombre').value = ''; $('nombre').focus(); });
