@@ -4,7 +4,7 @@ const SORPRESAS = {
   tamaleada: [[.33, .62, .17, 'tamales', 'Toque la olla']], cafetal: [[.46, .59, .24, 'reyes', 'Toque la casita']],
   caribe: [[.84, .67, .17, 'colacho', 'Toque el mar']], guanacaste: [[.35, .79, .20, 'regalos', 'Toque el bote']]
 };
-const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'], reyes: ['rey1', 'rey2', 'rey3'], colacho: ['colacho'], regalos: ['regalo1', 'regalo2', 'regalo3', 'regalo4'] };
+const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'], reyes: ['rey1', 'rey2', 'rey3', 'cafetos'], colacho: ['colacho'], regalos: ['regalo1', 'regalo2', 'regalo3', 'regalo4'] };
 /* ---------- Sonidos ---------- */
 function campana(midi, cuando, fuerza = .16) {
   if (!audio) return; const f = 440 * 2 ** ((midi - 69) / 12), t0 = audio.currentTime + cuando;
@@ -47,8 +47,9 @@ const motivos = {}, pedidos = {};
 // Colores de noche para que parezcan parte de la escena: más azul arriba, más cálido abajo.
 const NOCTURNO = { angel: [.52, .30, .24], campanas: [.40, .30, .22], tamales: [.46, .42, .36], reyes: [.16, .20, .22], colacho: [.24, .22, .26], regalos: [.44, .36, .22] };
 function cargaMotivo(tipo) {
-  return pedidos[tipo] ||= Promise.all([...PIEZAS[tipo].map(n => abreImagen(`imagenes/motivo-${n}.webp`)), document.fonts.load('italic 40px Lora').catch(() => {})]).then(L => {
-    motivos[tipo] = L.slice(0, PIEZAS[tipo].length).map(i => {
+  return pedidos[tipo] ||= Promise.all([...PIEZAS[tipo].map(n => abreImagen(`imagenes/${n === 'cafetos' ? n : 'motivo-' + n}.webp`)), document.fonts.load('italic 40px Lora').catch(() => {})]).then(L => {
+    motivos[tipo] = L.slice(0, PIEZAS[tipo].length).map((i, j) => {
+      if (PIEZAS[tipo][j] === 'cafetos') return i; // solo la silueta de las matas
       const c = document.createElement('canvas'), g = c.getContext('2d'), w = c.width = i.width, h = c.height = i.height, [a, m, z] = NOCTURNO[tipo]; g.drawImage(i, 0, 0);
       if (tipo === 'angel') { g.fillStyle = '#6b1f22'; g.font = `italic ${w * .12}px Lora`; g.textAlign = 'center'; g.fillText('Paz', w * .487, h * .585); }
       g.globalCompositeOperation = 'source-atop'; let d = g.createLinearGradient(w * .8, 0, w * .3, h); d.addColorStop(0, `rgba(24,28,78,${a})`); d.addColorStop(.55, `rgba(36,32,74,${m})`); d.addColorStop(1, tipo === 'colacho' ? `rgba(20,34,86,${z})` : `rgba(120,72,34,${z})`); g.fillStyle = d; g.fillRect(0, 0, w, h);
@@ -60,7 +61,7 @@ function cargaMotivo(tipo) {
 const pone = (b, m, x, y, an, giro = 0, px = .5, py = .5) => { const al = an * m.height / m.width; b.save(); b.translate(x, y); b.rotate(giro); b.drawImage(m, -an * px, -al * py, an, al); b.restore(); };
 function sombra(b, x, y, r, a) { b.save(); b.globalAlpha = a; b.translate(x, y); b.scale(1, .22); const d = b.createRadialGradient(0, 0, 0, 0, 0, r); d.addColorStop(0, 'rgba(6,6,22,.75)'); d.addColorStop(1, 'rgba(6,6,22,0)'); b.fillStyle = d; b.beginPath(); b.arc(0, 0, r, 0, 6.3); b.fill(); b.restore(); }
 function vaporDe(b, x, y, t, a, cuanto) { for (let i = 0; i < 9; i++) { const q = (t * .2 + i / 9) % 1; punto(b, humo(), x + (Math.sin(q * 5 + i) * .014 + q * .03) * W, y - q * cuanto * P, W * (.02 + q * .06), a * Math.sin(q * Math.PI) * .5); } }
-let lienzo;
+let lienzo; const capaReyes = document.createElement('canvas');
 const MUEVE = {
   // Baja despacio y se queda flotando; la túnica ondea más cuanto más abajo.
   angel(b, [m], u, t, v) {
@@ -80,14 +81,18 @@ const MUEVE = {
     sombra(b, x, P * .726, an * .55, e ** 6 * .9); b.globalAlpha = sube(u, 0, .5); b.save(); b.translate(x, pie); b.rotate(-.16 * Math.sin(q * Math.PI)); b.scale(1, ap); b.drawImage(m, -an / 2, -al, an, al); b.restore();
     if (v) vaporDe(b, x, pie - al * .7, t, sube(u, 2, 1.5) * .8, .07);
   },
-  // Caminan en fila: las patas se mueven según lo que avanzan, para que no resbalen.
-  reyes(b, L, u, t, v) {
+  // Van por el camino, detrás de los cafetos: las patas se mueven según lo que avanzan, para que no resbalen.
+  reyes(sale, L, u, t, v) {
+    const b = capaReyes.getContext('2d'), matas = L[3]; if (capaReyes.width !== bomb.width || capaReyes.height !== bomb.height) { capaReyes.width = bomb.width; capaReyes.height = bomb.height; }
+    b.setTransform(1, 0, 0, 1, 0, 0); b.clearRect(0, 0, capaReyes.width, capaReyes.height); b.setTransform(sale.getTransform());
     const D = 11, q = clamp(u / D, 0, 1), e = q < .8 ? q / .9 : 1 - (1 - q) ** 2 / .36, av = Math.min(1, e), vel = 1 - sube(u, D * .8, D * .2), paso = W * .063, an = W * .16;
-    L.forEach((m, i) => {
-      const x = W * (1.06 - .76 * av) + i * W * .15, w = m.width, h = m.height, al = an * h / w, fase = W * .76 * av / paso * 6.283 + i * 2.1, A = w * .085 * vel * v, y = P * .667 - al - Math.abs(Math.sin(fase)) * W * .0028 * vel * v; if (x > W * 1.02) return;
-      const s = an / w, c = Math.floor(h * .64); sombra(b, x + an * .55, P * .664, an * .5, .75); b.globalAlpha = 1; b.drawImage(m, 0, 0, w, c, x, y, an, c * s);
+    L.slice(0, 3).forEach((m, i) => {
+      const x = W * (1.06 - .76 * av) + i * W * .15, w = m.width, h = m.height, al = an * h / w, fase = W * .76 * av / paso * 6.283 + i * 2.1, A = w * .085 * vel * v, y = P * .676 - al - Math.abs(Math.sin(fase)) * W * .0028 * vel * v; if (x > W * 1.02) return;
+      const s = an / w, c = Math.floor(h * .64); sombra(b, x + an * .55, P * .673, an * .5, .75); b.globalAlpha = 1; b.drawImage(m, 0, 0, w, c, x, y, an, c * s);
       for (let f = c; f < h; f += 4) { const p = ((f - c) / (h - c)), k4 = Math.min(4, h - f), mitad = w * .59; b.drawImage(m, 0, f, mitad, k4, x + Math.sin(fase) * A * p * s, y + f * s, mitad * s, k4 * s + .5); b.drawImage(m, mitad, f, w - mitad, k4, x + (mitad + Math.sin(fase + 2.7) * A * p) * s, y + f * s, (w - mitad) * s, k4 * s + .5); }
     });
+    b.globalAlpha = 1; b.globalCompositeOperation = 'destination-out'; b.drawImage(matas, 0, 0, W, P); b.globalCompositeOperation = 'source-over';
+    sale.globalAlpha = 1; sale.setTransform(1, 0, 0, 1, 0, 0); sale.drawImage(capaReyes, 0, 0);
   },
   // Llega remando por detrás de la palmera.
   colacho(b, [m], u, t, v) {
