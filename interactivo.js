@@ -20,15 +20,15 @@ function soplo(dur, desde, hasta, fuerza) { // olas y vapor: ruido suave filtrad
   a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza, t0 + dur * .35); a.gain.linearRampToValueAtTime(0, t0 + dur); s.connect(q).connect(a).connect(salida); s.start(t0);
 }
 const SONIDO = {
-  mariposas: () => [84, 83, 79, 81, 76].forEach((m, i) => nota(m, .15, i * .16)),
+  mariposas: () => [84, 83, 79, 81, 76].forEach((m, i) => nota(m, .34, i * .16)),
   granos: () => [60, 64, 62, 67, 65, 69, 72].forEach((m, i) => nota(m, .2, i * .07)),
   palomas: () => [60, 64, 67, 72, 76].forEach((m, i) => nota(m, .24, i * .09)),
   flores: () => [67, 72, 76, 74, 79].forEach((m, i) => nota(m, .24, i * .1)),
-  petalos: () => [79, 76, 74, 72].forEach((m, i) => nota(m, .2, i * .12)),
-  vapor: () => { soplo(1.6, 2600, 900, .07); nota(64, .2, 0); nota(69, .2, .15); },
+  petalos: () => [79, 76, 74, 72].forEach((m, i) => nota(m, .34, i * .12)),
+  vapor: () => { soplo(1.6, 2600, 900, .16); nota(64, .32, 0); nota(69, .32, .15); },
   fogon: () => { soplo(1.8, 700, 1800, .1); nota(55, .26, 0); nota(62, .24, .14); nota(67, .24, .28); },
   volcan: () => { soplo(2.6, 160, 420, .4); nota(48, .3, 0); nota(55, .26, .3); },
-  pez: () => { soplo(3, 400, 1500, .16); nota(67, .18, .5); nota(74, .18, .8); },
+  pez: () => { soplo(3, 400, 1500, .3); nota(67, .32, .2); nota(74, .32, .5); },
   campanas: () => [[72, 0], [67, .55], [72, 1.1], [76, 1.65]].forEach(([m, c]) => campana(m, c)),
   musica: () => [[67, 0], [67, .2], [67, .4], [72, .6], [71, 1], [69, 1.2], [67, 1.6], [64, 1.8], [72, 2.4]].forEach(([m, c]) => nota(m, .26, c))
 };
@@ -47,6 +47,7 @@ function tocaSorpresa(x, y) {
   ultimoToque = performance.now(); mueveMano();
   const [sx, sy, r, tipo] = L[mejor], h = halladas(), t = ahora();
   F.efectos.push({ x: sx, y: sy, r, tipo, t }); if (F.efectos.length > 6) F.efectos.shift();
+  if (audio) { const g = fondo.gain, a = audio.currentTime; g.cancelScheduledValues(a); g.setTargetAtTime(.15, a, .06); g.setTargetAtTime(1, a + 2.8, .7); } // el villancico baja para que se oiga la sorpresa
   SONIDO[tipo](); h.add(mejor); avisaSorpresas();
   return true;
 }

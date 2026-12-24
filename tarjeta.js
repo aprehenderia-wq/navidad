@@ -26,20 +26,28 @@ const azar = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15
 const arregla = s => { s = s.trim().replace(/\s+/g, ' '); return s === s.toLowerCase() || s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y|E) /g, m => m.toLowerCase()) : s; };
 
 /* ---------- Marimba hecha con código, sin grabaciones ---------- */
-let audio, salida, mudo = false;
+let audio, salida, fondo, final, mudo = false; const VOLUMEN = 1.7;
 function abreAudio() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  audio ||= new A(); audio.resume();
+  // En iPhone, esto permite que suene aunque el teléfono esté en silencio.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  if (!audio) { audio = new A(); final = audio.createDynamicsCompressor(); final.connect(audio.destination); }
+  despierta();
   if (salida) salida.disconnect();
-  salida = audio.createGain(); salida.gain.value = mudo ? 0 : 1; salida.connect(audio.destination);
+  salida = audio.createGain(); salida.gain.value = mudo ? 0 : VOLUMEN; salida.connect(final);
+  fondo = audio.createGain(); fondo.connect(salida); // el villancico
 }
-function nota(midi, fuerza, cuando) {
+// El teléfono puede pausar el audio (una llamada, cambiar de aplicación): se reactiva al volver o al tocar.
+function despierta() { if (audio && audio.state !== 'running') audio.resume().catch(() => {}); }
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) despierta(); });
+function nota(midi, fuerza, cuando, por = salida) {
   if (!audio) return;
   const f = 440 * 2 ** ((midi - 69) / 12), t0 = audio.currentTime + cuando;
   [[1, 1, 1.3], [3.93, .2, .22], [9.2, .05, .07]].forEach(([m, v, d]) => {
     const o = audio.createOscillator(), a = audio.createGain();
     o.frequency.value = f * m; a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(fuerza * v, t0 + .005);
-    a.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(a).connect(salida); o.start(t0); o.stop(t0 + d + .05);
+    a.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(a).connect(por); o.start(t0); o.stop(t0 + d + .05);
   });
 }
 // «Noche de paz» (dominio público): nota y duración en corcheas.
@@ -116,11 +124,11 @@ function dibuja(t) {
   if (!F) return;
   const [tono, claro] = F.tono, fin = T.nombre + F.letras * T.letra + .4, s = brillo(tono), blanca = brillo('#dfe8ff');
   g.globalCompositeOperation = b.globalCompositeOperation = 'lighter';
-  for (const e of F.estrellas) punto(g, blanca, e.x * W, e.y / .29 * cieloAlto * .86, e.r, sube(t, 1.5 + e.f / 3, 2) * (.55 + .45 * Math.sin(t * e.v + e.f)) * (e.y > .05 ? .45 : .9));
+  for (const e of F.estrellas) punto(g, blanca, e.x * W, e.y / .29 * cieloAlto * .86, e.r, sube(t, 1.5 + e.f / 3, 2) * (.55 + .35 * Math.sin(e.f)) * (e.y > .05 ? .45 : .9));
   // Los bombillos del corredor, uno por uno.
   const iw = W, ih = P, ox = 0, oy = 0;
   const luces = LUCES[ESCENAS[F.escena][0]], te = t - F.desde;
-  luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.44 + .06 * Math.sin(t * (.5 + i % 5 * .15) + i * 1.7))); });
+  luces.forEach(([x, y], i) => { const a = sube(te, 1, 3); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.44 + .06 * Math.sin(i * 1.7))); });
   if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaSorpresas(b, t); animaCielo(g, t); }
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
@@ -132,7 +140,7 @@ function dibuja(t) {
     g.restore();
   });
   g.globalCompositeOperation = 'lighter';
-  for (const p of F.puntos) { const u = t - p.t; if (u < 0) continue; const nace = 1 + 1.6 * Math.exp(-u * 4); punto(g, s, p.x, p.y, F.tam * .062 * nace, sube(u, 0, .15) * (.5 + .4 * Math.sin(t * p.v * 1.6 + p.f))); }
+  for (const p of F.puntos) { const u = t - p.t; if (u < 0) continue; punto(g, s, p.x, p.y, F.tam * .062, sube(u, 0, .8) * (.55 + .25 * Math.sin(p.f))); }
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff6e2'; g.shadowColor = '#050a20'; g.shadowBlur = 8 * k;
   // Letra con borde fino: se ve más gruesa y resalta sobre la noche.
   const y = F.base.at(-1) + F.tam * .28 + F.msj * 1.1, texto = (l, x, y, tam) => { g.lineWidth = tam * .032; g.strokeText(l, x, y); g.fillText(l, x, y); };
@@ -161,8 +169,8 @@ async function enciende(bruto) {
   // Cada letra enciende su propia nota: cada nombre tiene su melodía.
   letras.forEach((c, i) => nota(ESCALA[semilla(c + 'x') % ESCALA.length], .26, T.nombre + i * T.letra));
   const p = .2, t0 = T.nombre + letras.length * T.letra + 1; let t = t0;
-  for (const [m, d] of NOCHE) { nota(m, .24, t); t += d * p; }
-  ACORDES.forEach((m, i) => [0, 7, 12].forEach((s, j) => nota(m + s, .09, t0 + (i * 6 + j * 2) * p)));
+  for (const [m, d] of NOCHE) { nota(m, .24, t, fondo); t += d * p; }
+  ACORDES.forEach((m, i) => [0, 7, 12].forEach((s, j) => nota(m + s, .09, t0 + (i * 6 + j * 2) * p, fondo)));
   inicio = performance.now() - (quieto ? 60000 : 0); cuadro();
 }
 // La pintura se va cargando mientras la persona escribe.
@@ -178,7 +186,7 @@ $('rincon').addEventListener('click', async e => {
 });
 $('forma').addEventListener('submit', e => { e.preventDefault(); $('nombre').blur(); enciende($('nombre').value); });
 $('otra').addEventListener('click', () => { vuelta++; cancelAnimationFrame(reloj); F = null; dibuja(0); $('capas').replaceChildren(); if (salida) salida.disconnect(); carta.classList.remove('encendida', 'lista'); $('nombre').value = ''; $('nombre').focus(); });
-$('son').addEventListener('click', e => { mudo = !mudo; if (salida) salida.gain.value = mudo ? 0 : 1; const b = e.currentTarget; b.classList.toggle('mudo', mudo); b.setAttribute('aria-label', mudo ? 'Poner música' : 'Quitar música'); });
+$('son').addEventListener('click', e => { mudo = !mudo; if (salida) salida.gain.value = mudo ? 0 : VOLUMEN; const b = e.currentTarget; b.classList.toggle('mudo', mudo); b.setAttribute('aria-label', mudo ? 'Poner música' : 'Quitar música'); });
 carta.addEventListener('pointerdown', e => {
   if (!F || e.target.closest('button,form')) return;
   const c = carta.getBoundingClientRect(), x = e.clientX - c.left, y = e.clientY - c.top;
