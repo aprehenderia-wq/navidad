@@ -45,12 +45,12 @@ function hoja(b, x, y, r, giro, plano, color) { b.save(); b.translate(x, y); b.r
 /* ---------- Los motivos navideños: pintados al óleo; se mecen, flotan, caminan o caen. No son luces ---------- */
 const motivos = {}, pedidos = {};
 // Colores de noche para que parezcan parte de la escena: más azul arriba, más cálido abajo.
-const NOCTURNO = { angel: [.52, .30, .24], campanas: [.40, .30, .22], tamales: [.22, .16, .26], reyes: [.16, .20, .22], colacho: [.24, .22, .26], regalos: [.44, .36, .22] };
+const NOCTURNO = { angel: [.52, .30, .24], campanas: [.40, .30, .22], tamales: [.46, .42, .36], reyes: [.16, .20, .22], colacho: [.24, .22, .26], regalos: [.44, .36, .22] };
 function cargaMotivo(tipo) {
   return pedidos[tipo] ||= Promise.all([...PIEZAS[tipo].map(n => abreImagen(`imagenes/motivo-${n}.webp`)), document.fonts.load('italic 40px Lora').catch(() => {})]).then(L => {
     motivos[tipo] = L.slice(0, PIEZAS[tipo].length).map(i => {
       const c = document.createElement('canvas'), g = c.getContext('2d'), w = c.width = i.width, h = c.height = i.height, [a, m, z] = NOCTURNO[tipo]; g.drawImage(i, 0, 0);
-      if (tipo === 'angel') { g.fillStyle = '#6b1f22'; g.font = `italic ${w * .092}px Lora`; g.textAlign = 'center'; g.fillText('Paz', w * .487, h * .578); }
+      if (tipo === 'angel') { g.fillStyle = '#6b1f22'; g.font = `italic ${w * .12}px Lora`; g.textAlign = 'center'; g.fillText('Paz', w * .487, h * .585); }
       g.globalCompositeOperation = 'source-atop'; let d = g.createLinearGradient(w * .8, 0, w * .3, h); d.addColorStop(0, `rgba(24,28,78,${a})`); d.addColorStop(.55, `rgba(36,32,74,${m})`); d.addColorStop(1, tipo === 'colacho' ? `rgba(20,34,86,${z})` : `rgba(120,72,34,${z})`); g.fillStyle = d; g.fillRect(0, 0, w, h);
       if (tipo === 'colacho') { g.globalCompositeOperation = 'destination-out'; d = g.createLinearGradient(0, h * .80, 0, h * .96); d.addColorStop(0, '#0000'); d.addColorStop(1, '#000'); g.fillStyle = d; g.fillRect(0, 0, w, h); } // el casco se hunde en el agua
       return c;
@@ -64,41 +64,41 @@ let lienzo;
 const MUEVE = {
   // Baja despacio y se queda flotando; la túnica ondea más cuanto más abajo.
   angel(b, [m], u, t, v) {
-    const q = clamp(u / 5, 0, 1), e = 1 - (1 - q) ** 3, z = .45 + .55 * e, w = m.width, h = m.height, mg = w * .12, n = Math.floor(h / 7), an = W * .36 * z * 1.24;
-    const x = W * (1.02 - .42 * e) + Math.sin(t * .55) * W * .008 * v, y = P * (.375 + .11 * e) - Math.sin(e * Math.PI) * P * .012 + Math.sin(t * .9) * W * .011 * v;
+    const q = clamp(u / 5, 0, 1), e = 1 - (1 - q) ** 3, z = .45 + .55 * e, w = m.width, h = m.height, mg = w * .12, n = Math.floor(h / 7), an = W * .225 * z * 1.24;
+    const x = W * (1.02 - .48 * e) + Math.sin(t * .55) * W * .008 * v, y = P * (.375 + .135 * e) - Math.sin(e * Math.PI) * P * .012 + Math.sin(t * .9) * W * .011 * v;
     if (!lienzo) { lienzo = document.createElement('canvas'); lienzo.width = w + mg * 2; lienzo.height = h; }
     const g = lienzo.getContext('2d'); g.clearRect(0, 0, lienzo.width, h);
     for (let i = 0; i < n; i++) { const p = i * 7 / h, c = Math.max(0, (p - .42) / .58) ** 1.5; g.drawImage(m, 0, i * 7, w, 7, mg + (Math.sin(t * 1.5 - p * 5) * w * .028 + (1 - e) * w * .08) * c * v, i * 7, w, 7); }
     b.globalAlpha = sube(u, 0, 1.4); pone(b, lienzo, x, y, an, -.10 * (1 - e) + Math.sin(t * .7) * .018 * v);
   },
   // Se mecen desde el lazo mientras suenan y se van calmando.
-  campanas(b, [m], u, t, v) { b.globalAlpha = sube(u, 0, .7); pone(b, m, W * .46, P * (.435 - .05 * (1 - sube(u, 0, 1.2))), W * .36, Math.sin(u * 4.83) * (.20 * Math.exp(-u / 3.2) + .022) * v, .5, .2); },
+  campanas(b, [m], u, t, v) { b.globalAlpha = sube(u, 0, .7); pone(b, m, W * .487, P * (.492 - .03 * (1 - sube(u, 0, 1.2))), W * .165, Math.sin(u * 4.83) * (.20 * Math.exp(-u / 3.2) + .022) * v, .5, .2); },
   // Salen de la olla y se acomodan en la mesa, con vapor.
   tamales(b, [m], u, t, v) {
-    const q = clamp(u / 2.2, 0, 1), e = q * q * (3 - 2 * q), z = .35 + .65 * e, an = W * .25 * z, al = an * m.height / m.width, x = W * (.325 + .145 * e), pie = P * (.625 + .118 * e) - Math.sin(q * Math.PI) * P * .075, cae = u - 2.2, ap = cae > 0 ? 1 - .06 * Math.exp(-cae * 5) * Math.cos(cae * 16) * v : 1;
+    const q = clamp(u / 2.2, 0, 1), e = q * q * (3 - 2 * q), z = .35 + .65 * e, an = W * .14 * z, al = an * m.height / m.width, x = W * (.325 + .145 * e), pie = P * (.625 + .104 * e) - Math.sin(q * Math.PI) * P * .075, cae = u - 2.2, ap = cae > 0 ? 1 - .06 * Math.exp(-cae * 5) * Math.cos(cae * 16) * v : 1;
     if (u < 3) vaporDe(b, W * .325, P * .61, t + 3, 1 - sube(u, 2, 1), .13);
-    sombra(b, x, P * .738, an * .55, e ** 6 * .9); b.globalAlpha = sube(u, 0, .5); b.save(); b.translate(x, pie); b.rotate(-.16 * Math.sin(q * Math.PI)); b.scale(1, ap); b.drawImage(m, -an / 2, -al, an, al); b.restore();
-    if (v) vaporDe(b, x, pie - al * .7, t, sube(u, 2, 1.5), .11);
+    sombra(b, x, P * .726, an * .55, e ** 6 * .9); b.globalAlpha = sube(u, 0, .5); b.save(); b.translate(x, pie); b.rotate(-.16 * Math.sin(q * Math.PI)); b.scale(1, ap); b.drawImage(m, -an / 2, -al, an, al); b.restore();
+    if (v) vaporDe(b, x, pie - al * .7, t, sube(u, 2, 1.5) * .8, .07);
   },
   // Caminan en fila: las patas se mueven según lo que avanzan, para que no resbalen.
   reyes(b, L, u, t, v) {
-    const D = 11, q = clamp(u / D, 0, 1), e = q < .8 ? q / .9 : 1 - (1 - q) ** 2 / .36, av = Math.min(1, e), vel = 1 - sube(u, D * .8, D * .2), paso = W * .092, an = W * .235;
+    const D = 11, q = clamp(u / D, 0, 1), e = q < .8 ? q / .9 : 1 - (1 - q) ** 2 / .36, av = Math.min(1, e), vel = 1 - sube(u, D * .8, D * .2), paso = W * .063, an = W * .16;
     L.forEach((m, i) => {
-      const x = W * (1.06 - .88 * av) + i * W * .215, w = m.width, h = m.height, al = an * h / w, fase = W * .88 * av / paso * 6.283 + i * 2.1, A = w * .085 * vel * v, y = P * .672 - al - Math.abs(Math.sin(fase)) * W * .004 * vel * v; if (x > W * 1.02) return;
-      const s = an / w, c = Math.floor(h * .64); sombra(b, x + an * .55, P * .669, an * .5, .75); b.globalAlpha = 1; b.drawImage(m, 0, 0, w, c, x, y, an, c * s);
+      const x = W * (1.06 - .76 * av) + i * W * .15, w = m.width, h = m.height, al = an * h / w, fase = W * .76 * av / paso * 6.283 + i * 2.1, A = w * .085 * vel * v, y = P * .667 - al - Math.abs(Math.sin(fase)) * W * .0028 * vel * v; if (x > W * 1.02) return;
+      const s = an / w, c = Math.floor(h * .64); sombra(b, x + an * .55, P * .664, an * .5, .75); b.globalAlpha = 1; b.drawImage(m, 0, 0, w, c, x, y, an, c * s);
       for (let f = c; f < h; f += 4) { const p = ((f - c) / (h - c)), k4 = Math.min(4, h - f), mitad = w * .59; b.drawImage(m, 0, f, mitad, k4, x + Math.sin(fase) * A * p * s, y + f * s, mitad * s, k4 * s + .5); b.drawImage(m, mitad, f, w - mitad, k4, x + (mitad + Math.sin(fase + 2.7) * A * p) * s, y + f * s, (w - mitad) * s, k4 * s + .5); }
     });
   },
   // Llega remando por detrás de la palmera.
   colacho(b, [m], u, t, v) {
-    const q = clamp(u / 7, 0, 1), e = 1 - (1 - q) ** 2, x = W * (1.12 - .275 * e), y = P * .708 + Math.sin(t * 1.3) * W * .004 * v, an = W * .27;
+    const q = clamp(u / 7, 0, 1), e = 1 - (1 - q) ** 2, x = W * (1.08 - .235 * e), y = P * .692 + Math.sin(t * 1.3) * W * .004 * v, an = W * .165;
     b.save(); b.beginPath(); b.rect(W * .745, 0, W, P); [[.913, .57], [.925, .60], [.9345, .64], [.946, .675], [.962, .722], [.992, .722], [.970, .675], [.957, .64], [.946, .60], [.934, .57]].forEach(([a, c], i) => b[i ? 'lineTo' : 'moveTo'](a * W, c * P)); b.closePath(); b.clip('evenodd');
     b.globalAlpha = 1; pone(b, m, x, y, an, Math.sin(t * 1.1) * .022 * v, .5, .93);
-    b.strokeStyle = '#8ea3cf'; b.lineWidth = W * .003; for (let i = 0; i < 3; i++) { const z = (t * .28 * v + i / 3) % 1; b.globalAlpha = (1 - z) * .45; b.beginPath(); b.ellipse(x + z * W * .01, P * .7, an * (.42 + z * .16), W * (.006 + z * .012), 0, .1, 3.04); b.stroke(); } b.restore();
+    b.strokeStyle = '#8ea3cf'; b.lineWidth = W * .003; for (let i = 0; i < 3; i++) { const z = (t * .28 * v + i / 3) % 1; b.globalAlpha = (1 - z) * .45; b.beginPath(); b.ellipse(x + z * W * .01, P * .687, an * (.42 + z * .16), W * (.004 + z * .008), 0, .1, 3.04); b.stroke(); } b.restore();
   },
   // Caen, rebotan un poquito y quedan en la arena.
   regalos(b, L, u, t, v) {
-    [[1, .475, .868, .12], [0, .59, .878, .13], [3, .73, .889, .105], [2, .60, .902, .165]].forEach(([n, x, y, an], i) => {
+    [[1, .585, .848, .062], [0, .648, .855, .070], [3, .705, .864, .056], [2, .622, .874, .090]].forEach(([n, x, y, an], i) => {
       const c = u - i * .45; if (c < 0) return; const T0 = .85, cae = c < T0 ? 1 - (c / T0) ** 2 : 0, r = c - T0, bote = r > 0 && r < .42 ? .045 * 4 * (r / .42) * (1 - r / .42) : r >= .42 && r < .66 ? .012 * 4 * ((r - .42) / .24) * (1 - (r - .42) / .24) : 0;
       const alto = (cae * .42 + bote * .5) * P; sombra(b, x * W, (y - .004) * P, an * W * .62, .85 * (1 - cae)); b.globalAlpha = sube(c, 0, .25); pone(b, L[n], x * W, y * P - alto, an * W, (cae * .35 + (r > 0 ? Math.exp(-r * 6) * Math.sin(r * 20) * .05 : 0)) * (n % 2 ? 1 : -1) * v, .5, 1);
     });
