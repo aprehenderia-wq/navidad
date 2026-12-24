@@ -4,6 +4,7 @@ const SORPRESAS = {
   tamaleada: [[.33, .62, .17, 'tamales', 'Toque la olla']], cafetal: [[.46, .59, .24, 'reyes', 'Toque la casita']],
   caribe: [[.84, .67, .17, 'colacho', 'Toque el mar']], guanacaste: [[.35, .79, .20, 'regalos', 'Toque el bote']]
 };
+const LUGAR = { corredor: 'el corredor', parque: 'el parque', tamaleada: 'la tamaleada', cafetal: 'el cafetal', caribe: 'el Caribe', guanacaste: 'Guanacaste' };
 const PIEZAS = { angel: ['angel'], campanas: ['campanas'], tamales: ['tamales'], reyes: ['rey1', 'rey2', 'rey3', 'cafetos'], colacho: ['colacho'], regalos: ['regalo1', 'regalo2', 'regalo3', 'regalo4'] };
 /* ---------- Sonidos ---------- */
 function campana(midi, cuando, fuerza = .16) {
@@ -28,8 +29,11 @@ const SONIDO = {
 /* ---------- Sorpresas ---------- */
 const claveEscena = () => ESCENAS[F.escena][0], ahora = () => (performance.now() - inicio) / 1000;
 function halladas() { return F.halladas[claveEscena()] ||= new Set(); }
-function avisa(texto) { $('aviso').textContent = texto; }
-function avisaSorpresas() { const [, , , tipo, texto] = SORPRESAS[claveEscena()][0]; cargaMotivo(tipo); avisa(halladas().size ? 'Hay otra sorpresa en cada rincón' : texto); }
+function avisaSorpresas() { const [, , , tipo, texto] = SORPRESAS[claveEscena()][0]; cargaMotivo(tipo); $('mano').querySelector('span').textContent = texto;
+  // Cuántos rincones lleva y cuál sigue: es lo que invita a recorrer los demás.
+  const n = ESCENAS.length; F.primera ??= F.escena; const van = (F.escena - F.primera + n) % n + 1;
+  $('lugar').textContent = `Rincón ${van} de ${n}: ${LUGAR[claveEscena()]}`; [...$('puntos').children].forEach((p, i) => p.classList.toggle('ya', i < van));
+  $('ir').textContent = van < n ? 'Ver otro rincón' : 'Volver al primero'; $('sigue').textContent = `${van < n ? 'Sigue' : 'Era'} ${LUGAR[ESCENAS[(F.escena + 1) % n][0]]}`; }
 function tocaSorpresa(x, y) {
   const L = SORPRESAS[claveEscena()], yy = y - (H - P); let mejor = -1, cerca = 9;
   L.forEach(([sx, sy, r], i) => { const d = Math.hypot(x - sx * W, yy - sy * P) / Math.max(r * W, 26); if (d < 1 && d < cerca) { cerca = d; mejor = i; } });
@@ -150,7 +154,7 @@ $('guardar').addEventListener('click', async e => {
     const puede = !!navigator.canShare?.({ files: [archivo] }); $('compartir').hidden = !puede;
     $('como').textContent = puede ? 'Toque «Compartir», elija WhatsApp y después «Mi estado».' : 'También puede dejar el dedo sobre la imagen para guardarla.';
     $('foto').showModal();
-  } catch { b.textContent = 'No se pudo'; await espera(2000); } finally { b.disabled = false; b.textContent = 'Guardar tarjeta'; }
+  } catch { b.textContent = 'No se pudo'; await espera(2000); } finally { b.disabled = false; b.textContent = 'Guardar'; }
 });
 $('compartir').addEventListener('click', () => navigator.share({ files: [archivo] }).catch(e => { if (e.name !== 'AbortError') $('como').textContent = 'No se pudo compartir. Toque «Descargar» y súbala desde sus fotos.'; }));
 $('cierra').addEventListener('click', () => $('foto').close());
