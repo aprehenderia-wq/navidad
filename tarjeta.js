@@ -61,28 +61,33 @@ const espera = ms => new Promise(r => setTimeout(r, ms));
 const T = { nombre: 3.2, letra: .34 };
 let vuelta = 0, F = null, inicio = 0, reloj = 0;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), sube = (t, a, d) => { const x = clamp((t - a) / d, 0, 1); return x * x * (3 - 2 * x); };
-let W, H, k;
+let W, H, P, cieloAlto, k; // P: alto de la pintura
 function mide() {
   k = Math.min(devicePixelRatio || 1, 2); W = carta.clientWidth; H = carta.clientHeight;
-  for (const c of [cielo, bomb]) { c.width = W * k; c.height = H * k; }
+  P = W * 16 / 9; cieloAlto = H - P * .655;
+  for (const [c, alto] of [[cielo, H], [bomb, P]]) { c.width = W * k; c.height = alto * k; }
   if (F) compone();
 }
 function parte(g, texto, ancho) {
   const r = ['']; for (const p of texto.split(' ')) { const q = (r.at(-1) + ' ' + p).trim(); if (g.measureText(q).width > ancho && r.at(-1)) r.push(p); else r[r.length - 1] = q; } return r;
 }
 function compone() {
-  const g = cielo.getContext('2d'), ancho = W - 44, alto = H * .325;
-  // El nombre: en una línea, o en dos si así queda más grande.
-  const cabe = lineas => { g.font = 'italic 100px Lora'; return Math.min(ancho * 100 / Math.max(...lineas.map(l => g.measureText(l).width)), alto * (lineas.length > 1 ? .29 : .46)); };
-  const pal = F.nombre.split(' '); let mejor = [F.nombre], tam = cabe(mejor);
-  for (let i = 1; i < pal.length; i++) { const l = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')], s = cabe(l); if (s > tam * 1.1) { mejor = l; tam = s; } }
-  const y0 = H * .055, chico = clamp(H * .024, 15, 24);
-  F.chico = chico; F.tam = tam; F.lineas = mejor; F.y0 = y0;
-  F.base = mejor.map((_, i) => y0 + chico * .9 + tam * (.95 + i * .98));
-  g.font = `${chico}px Lora`; let an = Math.min(ancho, chico * 21); F.saludo = parte(g, F.texto, an);
+  const g = cielo.getContext('2d'), ancho = W - 48, alto = Math.min(cieloAlto, H * .45);
+  // Primero el saludo, grande y legible; el nombre usa el espacio que queda.
+  const msj = clamp(W * .062, 15, 29), chico = msj * .84;
+  g.font = `${msj}px Lora`; let an = ancho; F.saludo = parte(g, F.texto, an);
   for (let l; an > 80 && (l = parte(g, F.texto, an -= 6)).length === F.saludo.length;) F.saludo = l; // líneas parejas
+  g.font = 'italic 100px Lora'; const firma = Math.min(msj * .92, ancho * 100 / g.measureText(FIRMA).width);
+  const queda = alto - H * .03 - chico * 1.2 - F.saludo.length * msj * 1.32 - msj * 1.75;
+  // El nombre: en una línea, o en dos si así queda bastante más grande.
+  const cabe = l => { g.font = 'italic 100px Lora'; return Math.min(ancho * 100 / Math.max(...l.map(x => g.measureText(x).width)), W * .25, Math.max(queda / (l.length > 1 ? 2.2 : 1.25), W * (l.length > 1 ? .115 : .195))); };
+  const pal = F.nombre.split(' '); let mejor = [F.nombre], tam = cabe(mejor);
+  for (let i = 1; i < pal.length; i++) { const l = [pal.slice(0, i).join(' '), pal.slice(i).join(' ')], s = cabe(l); if (s > tam * 1.25) { mejor = l; tam = s; } }
+  const usa = tam * (mejor.length > 1 ? 2.2 : 1.25), y0 = H * .03 + Math.max(0, queda - usa) * .5 + Math.max(0, cieloAlto - alto) * .5;
+  Object.assign(F, { chico, msj, firma, tam, lineas: mejor, y0 });
+  F.base = mejor.map((_, i) => y0 + chico * .9 + tam * (.95 + i * .98));
   // Bombillitos: puntos repartidos por el borde de cada letra.
-  F.puntos = []; const c = document.createElement('canvas'), e = 2; c.width = W * e; c.height = H * .4 * e;
+  F.puntos = []; const c = document.createElement('canvas'), e = 2; c.width = W * e; c.height = H * .5 * e;
   const q = c.getContext('2d', { willReadFrequently: true }); q.scale(e, e); q.font = `italic ${tam}px Lora`; q.textAlign = 'center';
   mejor.forEach((l, i) => q.fillText(l, W / 2, F.base[i]));
   const d = q.getImageData(0, 0, c.width, c.height).data, dentro = (x, y) => d[(y * c.width + x) * 4 + 3] > 128;
@@ -107,19 +112,19 @@ function brillo(color) {
 const punto = (g, s, x, y, r, a) => { if (a <= .01) return; g.globalAlpha = Math.min(1, a); g.drawImage(s, x - r, y - r, r * 2, r * 2); };
 function dibuja(t) {
   const g = cielo.getContext('2d'), b = bomb.getContext('2d');
-  for (const x of [g, b]) { x.setTransform(k, 0, 0, k, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, H); }
+  for (const x of [g, b]) { x.setTransform(k, 0, 0, k, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, W, Math.max(H, P)); }
   if (!F) return;
   const [tono, claro] = F.tono, fin = T.nombre + F.letras * T.letra + .4, s = brillo(tono), blanca = brillo('#dfe8ff');
   g.globalCompositeOperation = b.globalCompositeOperation = 'lighter';
-  for (const e of F.estrellas) punto(g, blanca, e.x * W, e.y * H, e.r, sube(t, 1.5 + e.f / 3, 2) * (.55 + .45 * Math.sin(t * e.v + e.f)) * (e.y > .06 && e.y < .33 ? .45 : .9));
+  for (const e of F.estrellas) punto(g, blanca, e.x * W, e.y / .29 * cieloAlto * .86, e.r, sube(t, 1.5 + e.f / 3, 2) * (.55 + .45 * Math.sin(t * e.v + e.f)) * (e.y > .05 ? .45 : .9));
   // Los bombillos del corredor, uno por uno.
-  const esc = Math.max(W / 9, H / 16), iw = esc * 9, ih = esc * 16, ox = (W - iw) / 2, oy = (H - ih) / 2;
+  const iw = W, ih = P, ox = 0, oy = 0;
   const luces = LUCES[ESCENAS[F.escena][0]], te = t - F.desde;
   luces.forEach(([x, y], i) => { const a = sube(te, 1 + i / luces.length * 3, .35); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.5 + .22 * Math.sin(t * (1 + i % 5 * .35) + i * 1.7))); });
   for (const l of F.luciernagas) { const x = l.x + Math.sin(t * l.v * .5 + l.f) * .06, y = l.y + Math.cos(t * l.v * .37 + l.f * 2) * .02; punto(b, brillo('#e9ff9a'), ox + x * iw, oy + y * ih, iw * .013, sube(t, 5 + l.f / 2, 2) * Math.max(0, Math.sin(t * l.v + l.f))); }
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
-  g.globalAlpha = sube(t, 2.2, 1.2); g.font = `italic ${F.chico * 1.1}px Lora`; g.fillText('La Navidad de', W / 2, F.y0 + F.chico * .7);
+  g.globalAlpha = sube(t, 2.2, 1.2); g.font = `italic ${F.chico}px Lora`; g.fillText('La Navidad de', W / 2, F.y0 + F.chico * .7);
   g.font = `italic ${F.tam}px Lora`;
   F.lineas.forEach((l, i) => {
     const w = g.measureText(l).width, tr = F.tramos.filter(q => q.linea === i), izq = W / 2 - w / 2; g.save(); g.textAlign = 'left';
@@ -129,9 +134,11 @@ function dibuja(t) {
   g.globalCompositeOperation = 'lighter';
   for (const p of F.puntos) { const u = t - p.t; if (u < 0) continue; const nace = 1 + 1.6 * Math.exp(-u * 4); punto(g, s, p.x, p.y, F.tam * .062 * nace, sube(u, 0, .15) * (.5 + .4 * Math.sin(t * p.v * 1.6 + p.f))); }
   g.globalCompositeOperation = 'source-over'; g.fillStyle = '#fff6e2'; g.shadowColor = '#050a20'; g.shadowBlur = 8 * k;
-  const y = F.base.at(-1) + F.tam * .3 + F.chico * 1.15;
-  g.font = `${F.chico}px Lora`; F.saludo.forEach((l, i) => { g.globalAlpha = sube(t, fin + .4 + i * .7, 1.2); g.fillText(l, W / 2, y + i * F.chico * 1.42); });
-  g.globalAlpha = sube(t, fin + 2.6, 1.4); g.font = `italic ${F.chico * .95}px Lora`; g.fillText(FIRMA, W / 2, y + F.saludo.length * F.chico * 1.42 + F.chico * .35);
+  // Letra con borde fino: se ve más gruesa y resalta sobre la noche.
+  const y = F.base.at(-1) + F.tam * .28 + F.msj * 1.1, texto = (l, x, y, tam) => { g.lineWidth = tam * .032; g.strokeText(l, x, y); g.fillText(l, x, y); };
+  g.strokeStyle = '#fff6e2'; g.lineJoin = 'round'; g.shadowBlur = 10 * k;
+  g.font = `${F.msj}px Lora`; F.saludo.forEach((l, i) => { g.globalAlpha = sube(t, fin + .4 + i * .7, 1.2); texto(l, W / 2, y + i * F.msj * 1.32, F.msj); });
+  g.globalAlpha = sube(t, fin + 2.6, 1.4); g.fillStyle = g.strokeStyle = claro; g.font = `italic ${F.firma}px Lora`; texto(FIRMA, W / 2, y + F.saludo.length * F.msj * 1.32 + F.msj * .3, F.firma);
   g.shadowBlur = 0; g.globalAlpha = 1;
   if (t > fin + 4) carta.classList.add('lista');
 }
