@@ -129,7 +129,8 @@ function dibuja(t) {
   const iw = W, ih = P, ox = 0, oy = 0;
   const luces = LUCES[ESCENAS[F.escena][0]], te = t - F.desde;
   luces.forEach(([x, y], i) => { const a = sube(te, 1, 3); punto(b, s, ox + x * iw, oy + y * ih, iw * .028, a * (.44 + .06 * Math.sin(i * 1.7))); });
-  if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaSorpresas(b, t); animaCielo(g, t); }
+  if (!quieto) { animaEscena(b, t, te, ESCENAS[F.escena][0]); animaCielo(g, t); }
+  animaSorpresas(b, t);
   // Encabezado, nombre y saludo.
   g.globalCompositeOperation = 'source-over'; g.textAlign = 'center'; g.fillStyle = '#fff6e2';
   g.globalAlpha = sube(t, 2.2, 1.2); g.font = `italic ${F.chico}px Lora`; g.fillText('La Navidad de', W / 2, F.y0 + F.chico * .7);
@@ -162,7 +163,7 @@ async function enciende(bruto) {
   $('capas').replaceChildren(); if (escena) capa(escena, 'dia', '');
   capa(escena, 'noche', 'noche');
   const r = azar(sem), letras = [...nombre].filter(c => c !== ' ');
-  F = { nombre, sem, escena, desde: 0, toques: [], efectos: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
+  F = { nombre, sem, escena, desde: 0, toques: [], halladas: {}, letras: letras.length, texto: SALUDOS[sem % SALUDOS.length], tono: TONOS[(sem >>> 8) % TONOS.length],
     estrellas: Array.from({ length: 90 }, () => ({ x: r(), y: r() ** 1.2 * .29, r: 1.5 + r() ** 4 * 6, f: r() * 6.3, v: .5 + r() * 1.6 })) };
   mide(); carta.classList.remove('lista'); carta.classList.add('encendida');
   $('oido').textContent = `La Navidad de ${nombre}. ${F.texto} ${FIRMA}.`;
